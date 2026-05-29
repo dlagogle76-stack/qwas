@@ -1,0 +1,34 @@
+name: Tailscale-AuthKey-SSH
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v3
+
+      - name: Setup SSH Server
+        run: |
+          sudo apt-get update && sudo apt-get install -y openssh-server
+          sudo mkdir -p /var/run/sshd
+          # Настройка SSH: разрешаем вход под root с паролем
+          echo "PermitRootLogin yes" | sudo tee -a /etc/ssh/sshd_config
+          echo "PasswordAuthentication yes" | sudo tee -a /etc/ssh/sshd_config
+          echo "root:password123" | sudo chpasswd
+          sudo service ssh start
+
+      - name: Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TS_AUTHKEY }}
+
+      - name: Connection Info
+        run: |
+          echo "Нода запущена в Tailscale!"
+          echo "Твой внутренний Tailscale IP:"
+          tailscale ip -4
+          echo "------------------------------------------"
+          echo "Для подключения с ПК вводи: ssh root@<IP_ИЗ_СТРОКИ_ВЫШЕ>"
+          echo "Пароль: password123"
+          sleep 6h
